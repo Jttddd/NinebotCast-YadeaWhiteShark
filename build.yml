@@ -1,0 +1,105 @@
+name: Build unsigned IPA (Yadea WhiteShark) - single file
+
+# 用法：在空 Public 仓库里新建 .github/workflows/build.yml，粘贴本文件全部内容并提交。
+# 提交（push 到 main）会自动触发云端构建，约 5~15 分钟后 Releases 里出现未签名 IPA。
+# overlay 已内嵌在下面的 base64 中，无需额外文件。
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch upstream NinebotCast at pinned commit
+        run: |
+          git clone https://github.com/Corpse-zhao/NinebotCast.git upstream
+          git -C upstream checkout b2bdc0809195a6343815bae424bc21b55b6e5964
+          git -C upstream rev-parse HEAD
+
+      - name: Materialize embedded Yadea WhiteShark overlay
+        run: |
+          printf '%s' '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' | base64 -d > /tmp/overlay.tgz
+          tar -xzf /tmp/overlay.tgz -C upstream
+          chmod +x upstream/tools/*.sh
+          python3 upstream/tools/patch_sources.py upstream
+          echo "--- overlay 文件清单 ---"
+          ls -l upstream/Sources/YadeaWhiteSharkPresets.swift upstream/Resources/YadeaWhiteShark.json upstream/project.yml
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: upstream
+        run: xcodegen generate
+
+      - name: Archive (no codesign)
+        working-directory: upstream
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project NinebotCast.xcodeproj \
+            -scheme NinebotCast \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/NinebotCast.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" \
+            | tail -n 60
+
+      - name: Package IPA
+        working-directory: upstream
+        run: |
+          mkdir -p build/Payload
+          cp -R "build/NinebotCast.xcarchive/Products/Applications/NinebotCast.app" build/Payload/
+          cd build
+          rm -f NinebotCast-0.26.0-yadea-unsigned.ipa
+          zip -qry NinebotCast-0.26.0-yadea-unsigned.ipa Payload
+
+      - name: Verify Yadea config is inside the app
+        working-directory: upstream
+        run: |
+          unzip -l build/NinebotCast-0.26.0-yadea-unsigned.ipa | grep YadeaWhiteShark.json
+          ls -lh build/NinebotCast-0.26.0-yadea-unsigned.ipa
+
+      - name: Package full customized source archive
+        working-directory: upstream
+        run: |
+          zip -qry ../source.zip . -x '.git/*' 'build/*' '*.ipa' 'DerivedData/*'
+          mv ../source.zip build/NinebotCast-YadeaWhiteShark-source.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NinebotCast-0.26.0-yadea-unsigned-ipa
+          path: upstream/build/NinebotCast-0.26.0-yadea-unsigned.ipa
+
+      - name: Publish IPA and source to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.26.0-yadea-run${{ github.run_number }}
+          name: 九号仪表投屏 · 雅迪白鲨定制版（未签名 IPA）
+          body: |
+            基于 NinebotCast v0.25.0 定制的 iOS 投屏应用。
+            预设选项新增：雅迪六寸 / 雅迪五寸；车型：雅迪白鲨。
+            包内已含 Resources/YadeaWhiteShark.json。
+
+            注意：这是【未签名 IPA】，必须用 Sideloadly / AltStore / 全能签等
+            用自己的 Apple ID 或证书签名后才能装进 iPhone。
+          files: |
+            upstream/build/NinebotCast-0.26.0-yadea-unsigned.ipa
+            upstream/build/NinebotCast-YadeaWhiteShark-source.zip
